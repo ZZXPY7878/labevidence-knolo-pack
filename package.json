@@ -1,0 +1,1 @@
+{"name":"vocational-lab-handover-pack","version":"0.1.0","private":true,"type":"module","license":"Apache-2.0","dependencies":{"@knolo/box":"0.1.4","@knolo/cli":"6.2.13","@knolo/mcp":"0.2.6"}}

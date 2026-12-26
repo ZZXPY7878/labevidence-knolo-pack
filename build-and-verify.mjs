@@ -1,0 +1,92 @@
+import {mkdir,readFile,writeFile,copyFile,mkdtemp,readdir,stat} from 'node:fs/promises';
+import {existsSync,readFileSync} from 'node:fs';
+import {spawnSync,spawn} from 'node:child_process';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import readline from 'node:readline';
+
+const root=path.dirname(fileURLToPath(import.meta.url));
+const scratch=path.join(root,'.scratch');
+await mkdir(scratch,{recursive:true});
+const run=await mkdtemp(path.join(scratch,'run-'));
+const home=path.join(run,'home'); const receiver=path.join(run,'receiver');
+const managed=path.join(home,'managed-skills'); const audit=path.join(receiver,'audit');
+for(const p of [home,receiver,managed,audit])await mkdir(p,{recursive:true});
+const env={...process.env,HOME:home,USERPROFILE:home,APPDATA:path.join(home,'appdata'),LOCALAPPDATA:path.join(home,'local')};
+for(const k of Object.keys(env))if(/^(KNOLO_|GROK_HOME$)|(^|_)(API_KEY|TOKEN|SECRET|PASSWORD)($|_)/i.test(k))delete env[k];
+const node=process.execPath;
+const bin=(pkg,file)=>path.join(root,'node_modules','@knolo',pkg,'bin',file);
+const box=bin('box','knolo-box.mjs'),cli=bin('cli','knolo.mjs'),mcp=bin('mcp','knolo-mcp.mjs');
+function command(exe,args,more={}){
+ const r=spawnSync(node,[exe,...args],{cwd:run,env:{...env,...more},encoding:'utf8',timeout:120000,maxBuffer:8*1024*1024});
+ if(r.status!==0)throw Error('command failed: '+args.join(' ')+'\n'+String(r.stderr)+'\n'+String(r.stdout));
+ return r.stdout;
+}
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const fixture=(await readFile(path.join(root,'demo-ledger.csv'),'utf8')).trim().split(/\r?\n/).slice(1).map(x=>{const [id,a,b]=x.split(',');return {id,expected:Number(a),received:Number(b)}});
+const tot=r=>r.reduce((a,x)=>({expected:a.expected+x.expected,received:a.received+x.received,outstanding:a.outstanding+x.expected-x.received}),{expected:0,received:0,outstanding:0});
+assert.deepEqual(tot(fixture),{expected:250,received:180,outstanding:70});
+assert.deepEqual(fixture.filter(x=>x.received<x.expected).map(x=>x.id),['A-01','A-03']);
+const changed=fixture.map(x=>x.id==='A-03'?{...x,received:50}:x);
+assert.equal(tot(changed).outstanding,20);
+assert.deepEqual(changed.filter(x=>x.received<x.expected).map(x=>x.id),['A-01']);
+console.log('fixture arithmetic and edit check passed');
+
+const conf=path.join(home,'box.config.json');
+console.log(command(box,['init','--config',conf,'--root',home,'--skills',path.join(root,'skills'),'--managed-skills',managed,'--agent','lab-publisher']));
+console.log(command(box,['build','--config',conf]));
+const exportDir=path.join(run,'export');
+await mkdir(exportDir,{recursive:true});
+console.log(command(box,['export','--config',conf,'--out',exportDir,'--license','Apache-2.0']));
+console.log('export contents',await readdir(exportDir));
+const boxdir=path.join(home,'.knolo','box');
+const pins=JSON.parse(await readFile(path.join(boxdir,'pins.json'),'utf8'));
+const pinRec=pins.scopes.skills;
+assert.ok(pinRec.sha256);assert.ok(pinRec.stateRoot);
+const exported=path.join(exportDir,'skills.v5');
+assert.equal(sha(await readFile(exported)),pinRec.sha256.replace(/^sha256[-:]/,''));
+const image=path.join(receiver,'skills.v5'), policy=path.join(receiver,'policy.json');
+await copyFile(exported,image);await copyFile(path.join(boxdir,'policy.json'),policy);
+console.log(command(cli,['verify',image]));
+const config=path.join(receiver,'knolo-mcp.json');
+const pin=pinRec.sha256.replace(/^sha256[-:]/,'');
+console.log(command(cli,['mount','add','sha256:'+pin,'--path',image,'--policy',policy,'--config',config,'--id','skills','--agent','lab-reader','--audit-dir',audit],{HOME:receiver,USERPROFILE:receiver}));
+const srv=spawn(node,[mcp,'--config',config],{cwd:receiver,env:{...env,HOME:receiver,USERPROFILE:receiver},stdio:['pipe','pipe','pipe'],windowsHide:true});
+let errs='';srv.stderr.setEncoding('utf8');srv.stderr.on('data',v=>errs+=v);
+const rl=readline.createInterface({input:srv.stdout,crlfDelay:Infinity});
+const pending=new Map();rl.on('line',line=>{try{const msg=JSON.parse(line);const cb=pending.get(msg.id);if(cb){pending.delete(msg.id);clearTimeout(cb.timer);cb.resolve(msg);}}catch{}});
+let id=0;
+function ask(method,params){const n=++id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(n);reject(Error('MCP timeout: '+method+' '+errs))},25000);pending.set(n,{resolve,timer});srv.stdin.write(JSON.stringify({jsonrpc:'2.0',id:n,method,params})+'\n')})}
+let list,hit;
+try{
+ const init=await ask('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'lab-pack-smoke',version:'0.1.0'}});
+ assert.equal(init.result.serverInfo.name,'knolo');
+ srv.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n');
+ list=await ask('tools/list',{});
+ const search=list.result.tools.find(x=>x.name==='knolo_search');assert.ok(search);
+ console.log('search tool schema',JSON.stringify(search.inputSchema));
+ const query='LAB-DEMO-17 native feature history NOT_TESTED';
+ const args={query};if(search.inputSchema.properties?.topK)args.topK=5;
+ hit=await ask('tools/call',{name:'knolo_search',arguments:args});
+ assert.ok(hit.result&&!hit.result.isError,'query failed: '+JSON.stringify(hit));
+ assert.match(JSON.stringify(hit.result),/NOT_TESTED/);
+ console.log('MCP query found evidence');
+}finally{srv.stdin.end();srv.kill();rl.close()}
+const receipts=(await readdir(audit)).filter(f=>f.startsWith('qr_')&&f.endsWith('.json'));
+assert.equal(receipts.length,1);
+const idValue=receipts[0].replace(/\.json$/,'');
+const bundle=path.join(receiver,'lab-query.receipt.json');
+const exp=command(cli,['receipt','export',idValue,'--config',config,'--out',bundle,'--redact']);
+const verify=command(cli,['receipt','verify',bundle,'--pack',image]);
+const cite=command(cli,['receipt','cite',bundle,'--pack',image]);
+console.log('RECEIPT VERIFY',verify);console.log('RECEIPT CITE',cite);
+const v=JSON.parse(verify); const c=JSON.parse(cite); assert.equal(v.ok,true);assert.equal(v.integrity,'record-and-replay');assert.equal(v.decision,'allow');assert.equal(v.redactedCaller,true);assert.equal(v.byteSha256,pin);assert.equal(v.stateRoot,pinRec.stateRoot);assert.equal(c.pack.byteSha256,pin);assert.equal(c.pack.stateRoot,pinRec.stateRoot);
+const corrupted=path.join(receiver,'tampered.v5');const modified=Buffer.from(await readFile(image));modified[modified.length-1]^=1;await writeFile(corrupted,modified);const neg=spawnSync(node,[cli,'receipt','verify',bundle,'--pack',corrupted],{cwd:run,env,encoding:'utf8',timeout:120000});assert.notEqual(neg.status,0,'tampered pack must fail');console.log('Tampered image rejected');
+const out=path.join(root,'pack');await mkdir(out,{recursive:true});
+for(const [src,dest] of [[image,'skills.v5'],[policy,'policy.json'],[bundle,'lab-query.receipt.json']])await copyFile(src,path.join(out,dest));
+const proof={imageSha256:pin,stateRoot:pinRec.stateRoot,license:'Apache-2.0',query:'LAB-DEMO-17 native feature history NOT_TESTED',receiptId:idValue,fixture:tot(fixture),changedFixture:tot(changed),verify:JSON.parse(verify),cite:JSON.parse(cite),tamperTest:'changed image byte rejected',versions:{cli:'6.2.13',box:'0.1.4',mcp:'0.2.6'}};
+await writeFile(path.join(out,'proof.json'),JSON.stringify(proof,null,2)+'\n');
+console.log('SUCCESS',JSON.stringify({imageSha256:pin,stateRoot:pinRec.stateRoot,receiptId:idValue}));
+

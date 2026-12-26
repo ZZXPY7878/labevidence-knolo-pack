@@ -1,0 +1,4 @@
+id,expected,received
+A-01,120,100
+A-02,80,80
+A-03,50,0

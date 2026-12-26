@@ -1,0 +1,43 @@
+{
+  "imageSha256": "1752b9db4872057e11994fe84a5cfa816fe9e8b5da809b2c530f9ad70e778b14",
+  "stateRoot": "sha256-3973be45db0d8b28d008adb78b1abec795d23641e3fa053f9aca808f33290557",
+  "license": "Apache-2.0",
+  "query": "LAB-DEMO-17 native feature history NOT_TESTED",
+  "receiptId": "qr_207633596d794a31af9375f4",
+  "fixture": {
+    "expected": 250,
+    "received": 180,
+    "outstanding": 70
+  },
+  "changedFixture": {
+    "expected": 250,
+    "received": 230,
+    "outstanding": 20
+  },
+  "verify": {
+    "ok": true,
+    "version": "knolo-receipt-bundle-v1",
+    "type": "openclaw-knolo-query-v1",
+    "receiptId": "qr_207633596d794a31af9375f4",
+    "byteSha256": "1752b9db4872057e11994fe84a5cfa816fe9e8b5da809b2c530f9ad70e778b14",
+    "stateRoot": "sha256-3973be45db0d8b28d008adb78b1abec795d23641e3fa053f9aca808f33290557",
+    "principal": "box:reader",
+    "redactedCaller": true,
+    "integrity": "record-and-replay",
+    "decision": "allow"
+  },
+  "cite": {
+    "version": "knolo-verified-answer-v1",
+    "bundleSha256": "sha256-d332567e51acecc5dfc02da9c6644466c4ad4acf1355886c799d2004e4cd5c4a",
+    "pack": {
+      "byteSha256": "1752b9db4872057e11994fe84a5cfa816fe9e8b5da809b2c530f9ad70e778b14",
+      "stateRoot": "sha256-3973be45db0d8b28d008adb78b1abec795d23641e3fa053f9aca808f33290557"
+    }
+  },
+  "tamperTest": "changed image byte rejected",
+  "versions": {
+    "cli": "6.2.13",
+    "box": "0.1.4",
+    "mcp": "0.2.6"
+  }
+}
