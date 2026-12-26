@@ -29,8 +29,8 @@
   },
   "receipt": {
     "version": "openclaw-knolo-query-v1",
-    "receiptId": "qr_207633596d794a31af9375f4",
-    "createdAt": "2026-12-26T23:32:24.763Z",
+    "receiptId": "qr_32d1db60642a4383b4145b28",
+    "createdAt": "2026-12-26T23:33:26.555Z",
     "imageId": "skills",
     "byteSha256": "1752b9db4872057e11994fe84a5cfa816fe9e8b5da809b2c530f9ad70e778b14",
     "stateRoot": "sha256-3973be45db0d8b28d008adb78b1abec795d23641e3fa053f9aca808f33290557",

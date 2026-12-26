@@ -3,7 +3,7 @@
   "stateRoot": "sha256-3973be45db0d8b28d008adb78b1abec795d23641e3fa053f9aca808f33290557",
   "license": "Apache-2.0",
   "query": "LAB-DEMO-17 native feature history NOT_TESTED",
-  "receiptId": "qr_207633596d794a31af9375f4",
+  "receiptId": "qr_32d1db60642a4383b4145b28",
   "fixture": {
     "expected": 250,
     "received": 180,
@@ -18,7 +18,7 @@
     "ok": true,
     "version": "knolo-receipt-bundle-v1",
     "type": "openclaw-knolo-query-v1",
-    "receiptId": "qr_207633596d794a31af9375f4",
+    "receiptId": "qr_32d1db60642a4383b4145b28",
     "byteSha256": "1752b9db4872057e11994fe84a5cfa816fe9e8b5da809b2c530f9ad70e778b14",
     "stateRoot": "sha256-3973be45db0d8b28d008adb78b1abec795d23641e3fa053f9aca808f33290557",
     "principal": "box:reader",
@@ -28,7 +28,7 @@
   },
   "cite": {
     "version": "knolo-verified-answer-v1",
-    "bundleSha256": "sha256-d332567e51acecc5dfc02da9c6644466c4ad4acf1355886c799d2004e4cd5c4a",
+    "bundleSha256": "sha256-dc72d21349be90f1aa54964c5760f3047c520dc1e3b8fb6c49e83defba87b5b2",
     "pack": {
       "byteSha256": "1752b9db4872057e11994fe84a5cfa816fe9e8b5da809b2c530f9ad70e778b14",
       "stateRoot": "sha256-3973be45db0d8b28d008adb78b1abec795d23641e3fa053f9aca808f33290557"

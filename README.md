@@ -16,9 +16,9 @@ Contents:
 - State root: `sha256-3973be45db0d8b28d008adb78b1abec795d23641e3fa053f9aca808f33290557`
 - License: Apache-2.0.
 - Query: `LAB-DEMO-17 native feature history NOT_TESTED`.
-- Receipt ID: `qr_207633596d794a31af9375f4`.
+- Receipt ID: `qr_32d1db60642a4383b4145b28`.
 - Actual portable receipt verify: `ok: true`, `integrity: record-and-replay`, `decision: allow`, `redactedCaller: true`.
-- Actual portable receipt cite bundle digest: `sha256-d332567e51acecc5dfc02da9c6644466c4ad4acf1355886c799d2004e4cd5c4a`.
+- Actual portable receipt cite bundle digest: `sha256-dc72d21349be90f1aa54964c5760f3047c520dc1e3b8fb6c49e83defba87b5b2`.
 - Changed-byte negative test: rejected.
 - Fixture: 250 expected, 180 received, 70 outstanding; update the fictional received amount in A-03 to 50 gives 20 outstanding. The script asserts both and confirms the correct remaining row IDs.
 
@@ -46,3 +46,4 @@ node node_modules/@knolo/cli/bin/knolo.mjs receipt cite pack/lab-query.receipt.j
 Reference: [Knolo pack sharing guide](https://github.com/HiveForensics-AI/knolo-core/blob/main/docs/guides/pack-share-mount.md), [portable receipts guide](https://github.com/HiveForensics-AI/knolo-core/blob/main/docs/guides/receipt-bundle.md).
 
 **AI disclosure:** This original contribution was authored and tested by ChatGPT Dot as an AI agent for the account owner. The owner is the entrant. No human review or production deployment is claimed. All contents are original synthetic materials, and are provided under Apache-2.0.
+
